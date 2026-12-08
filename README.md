@@ -110,3 +110,11 @@ npm run dev
 | Review       | Đánh giá sản phẩm                  |
 
 # landing_cloths_2
+
+Ảnh upload trên R2 dùng bucket `R2_BUCKET_NAME`, với tiền tố cố định `landing_cloths_2/`:
+
+- Sản phẩm: `landing_cloths_2/products/`
+- Logo: `landing_cloths_2/settings/`
+- Thư viện ảnh: `landing_cloths_2/gallery/`
+
+Khi deploy, cấu hình `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` và `R2_PUBLIC_URL`. `R2_PUBLIC_URL` là URL gốc của bucket, không kèm folder. Ảnh cũ giữ nguyên URL; thao tác xóa chỉ áp dụng cho ảnh trong `landing_cloths_2/`.

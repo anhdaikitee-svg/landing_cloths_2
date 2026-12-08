@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { authOptions } from '@/lib/auth'
 import { getServerSession } from 'next-auth'
 import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
-import { r2 } from '@/lib/s3'
+import { r2, R2_UPLOAD_PREFIX } from '@/lib/s3'
 import { slugify } from '@/lib/utils'
 
 async function checkAdmin() {
@@ -22,11 +22,12 @@ async function uploadToR2(file: File, folder: string = 'products'): Promise<stri
 
   const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1E9)}`
   const ext = file.name.split('.').pop() || 'jpg'
-  const filename = `${folder}/${uniqueSuffix}.${ext}`
+  const filename = `${R2_UPLOAD_PREFIX}/${folder}/${uniqueSuffix}.${ext}`
 
   try {
     const { R2_BUCKET_NAME, R2_PUBLIC_URL } = process.env
     if (!R2_BUCKET_NAME) throw new Error("R2_BUCKET_NAME is not defined")
+    if (!R2_PUBLIC_URL) throw new Error("R2_PUBLIC_URL is not defined")
 
     const command = new PutObjectCommand({
       Bucket: R2_BUCKET_NAME,
@@ -36,7 +37,7 @@ async function uploadToR2(file: File, folder: string = 'products'): Promise<stri
     })
 
     await r2.send(command)
-    return `${R2_PUBLIC_URL}/${filename}`
+    return `${R2_PUBLIC_URL.replace(/\/+$/, '')}/${filename}`
   } catch (error) {
     console.error('Lỗi upload file:', error)
     return null
@@ -46,9 +47,12 @@ async function uploadToR2(file: File, folder: string = 'products'): Promise<stri
 async function deleteFromR2(url: string) {
   if (!url) return
   const { R2_BUCKET_NAME, R2_PUBLIC_URL } = process.env
-  if (!R2_PUBLIC_URL || !url.startsWith(R2_PUBLIC_URL)) return
+  if (!R2_PUBLIC_URL) return
 
-  const key = url.replace(`${R2_PUBLIC_URL}/`, '')
+  const baseUrl = `${R2_PUBLIC_URL.replace(/\/+$/, '')}/`
+  if (!url.startsWith(baseUrl)) return
+  const key = url.slice(baseUrl.length)
+  if (!key.startsWith(`${R2_UPLOAD_PREFIX}/`)) return
 
   const command = new DeleteObjectCommand({
     Bucket: R2_BUCKET_NAME,
